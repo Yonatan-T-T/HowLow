@@ -36,6 +36,9 @@ public class User
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
+    /// <summary>The Telegram account linked for Mini App sign-in, if any.</summary>
+    public long? TelegramUserId { get; set; }
+
     public ICollection<AuctionRegistration> Registrations { get; set; } = new List<AuctionRegistration>();
     public ICollection<Bid> Bids { get; set; } = new List<Bid>();
     public ICollection<TopUpRequest> TopUpRequests { get; set; } = new List<TopUpRequest>();

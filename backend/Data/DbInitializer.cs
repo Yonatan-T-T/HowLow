@@ -21,6 +21,18 @@ public static class DbInitializer
 
             try
             {
+                await context.Database.ExecuteSqlRawAsync("ALTER TABLE Users ADD COLUMN TelegramUserId INTEGER NULL;");
+            }
+            catch { /* Column already exists */ }
+
+            try
+            {
+                await context.Database.ExecuteSqlRawAsync("CREATE UNIQUE INDEX IF NOT EXISTS IX_Users_TelegramUserId ON Users (TelegramUserId);");
+            }
+            catch { /* Index already exists */ }
+
+            try
+            {
                 var columnsToAdd = new[]
                 {
                     "ALTER TABLE AuctionItems ADD COLUMN SellerUserId INTEGER NULL;",
@@ -89,6 +101,15 @@ public static class DbInitializer
             {
                 await context.Database.ExecuteSqlRawAsync(@"
                     ALTER TABLE ""Users"" ADD COLUMN IF NOT EXISTS ""PhoneNumber"" character varying(30) DEFAULT '' NOT NULL;
+                ");
+            }
+            catch { }
+
+            try
+            {
+                await context.Database.ExecuteSqlRawAsync(@"
+                    ALTER TABLE ""Users"" ADD COLUMN IF NOT EXISTS ""TelegramUserId"" bigint NULL;
+                    CREATE UNIQUE INDEX IF NOT EXISTS ""IX_Users_TelegramUserId"" ON ""Users"" (""TelegramUserId"");
                 ");
             }
             catch { }

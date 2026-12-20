@@ -35,6 +35,26 @@ public class LoginRequestDto
     public string Password { get; set; } = string.Empty;
 }
 
+public class TelegramLoginRequestDto
+{
+    /// <summary>The raw Telegram.WebApp.initData string, exactly as Telegram passed it to the Mini App.</summary>
+    [MaxLength(8192)]
+    public string InitData { get; set; } = string.Empty;
+}
+
+public class TelegramLinkRequestDto
+{
+    [Required]
+    [MaxLength(8192)]
+    public string InitData { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Username or Email is required")]
+    public string UsernameOrEmail { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Password is required")]
+    public string Password { get; set; } = string.Empty;
+}
+
 public class AuthResponseDto
 {
     public bool Success { get; set; }

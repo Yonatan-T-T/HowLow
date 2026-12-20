@@ -17,6 +17,7 @@ import {
 import { useUser } from "../context/UserContext";
 import { useLanguage } from "../context/LanguageContext";
 import { api } from "../services/api";
+import { getTelegramInitData, openExternalLink } from "../telegram/telegram";
 import type { AgentAccount, TopUpRequest } from "../types/auction";
 
 export const WalletTopUpModal: React.FC = () => {
@@ -199,10 +200,13 @@ export const WalletTopUpModal: React.FC = () => {
       return;
     }
 
+    // Inside the Telegram Mini App, Chapa opens in the phone's browser instead of a new tab.
+    const inTelegram = getTelegramInitData() !== null;
+
     // Pre-open new tab synchronously on click to prevent popup blockers
     let paymentTab: Window | null = null;
     try {
-      paymentTab = window.open("", "_blank");
+      if (!inTelegram) paymentTab = window.open("", "_blank");
       if (paymentTab) {
         paymentTab.document.write(
           "<!DOCTYPE html><html><head><title>Connecting to Chapa...</title><style>body{font-family:system-ui,-apple-system,sans-serif;background:#0f172a;color:#fff;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;} .box{text-align:center;padding:32px;background:#1e293b;border-radius:24px;border:1px solid #334155;} .loader{width:36px;height:36px;border:3px solid rgba(16,185,129,0.2);border-top-color:#10b981;border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 16px;} @keyframes spin{to{transform:rotate(360deg);}}</style></head><body><div class='box'><div class='loader'></div><h3 style='margin:0 0 6px 0;'>Opening Chapa Checkout</h3><p style='color:#94a3b8;font-size:12px;margin:0;'>Please wait while we connect securely...</p></div></body></html>",
@@ -222,10 +226,15 @@ export const WalletTopUpModal: React.FC = () => {
           localStorage.setItem("last_chapa_tx_ref", res.txRef);
         }
 
-        if (paymentTab && !paymentTab.closed) {
-          paymentTab.location.href = res.checkoutUrl;
-        } else {
-          window.open(res.checkoutUrl, "_blank");
+        // In Telegram, Telegram opens Chapa and this screen keeps checking the payment status.
+        const openedByTelegram =
+          inTelegram && openExternalLink(res.checkoutUrl);
+        if (!openedByTelegram) {
+          if (paymentTab && !paymentTab.closed) {
+            paymentTab.location.href = res.checkoutUrl;
+          } else {
+            window.open(res.checkoutUrl, "_blank");
+          }
         }
 
         // Set active awaiting state in this tab so it polls automatically
@@ -690,6 +699,11 @@ export const WalletTopUpModal: React.FC = () => {
                   href={awaitingPayment.checkoutUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={(e) => {
+                    if (openExternalLink(awaitingPayment.checkoutUrl)) {
+                      e.preventDefault();
+                    }
+                  }}
                   className="py-3 px-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs transition-all flex items-center justify-center gap-1.5"
                   title="Re-open Chapa Tab"
                 >

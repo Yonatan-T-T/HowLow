@@ -241,6 +241,27 @@ export const api = {
     return res.data;
   },
 
+  // Telegram Mini App sign-in (initData is Telegram's signed launch data)
+  telegramSignIn: async (initData: string): Promise<AuthResponse> => {
+    const res = await apiClient.post<AuthResponse>("/auth/telegram", {
+      initData,
+    });
+    return res.data;
+  },
+
+  linkTelegram: async (
+    initData: string,
+    usernameOrEmail: string,
+    password: string,
+  ): Promise<AuthResponse> => {
+    const res = await apiClient.post<AuthResponse>("/auth/telegram/link", {
+      initData,
+      usernameOrEmail,
+      password,
+    });
+    return res.data;
+  },
+
   getMe: async (): Promise<User> => {
     const res = await apiClient.get<User>("/auth/me");
     return res.data;
