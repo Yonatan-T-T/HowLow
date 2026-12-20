@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useTheme } from "../context/ThemeContext";
 import { getTelegramWebApp } from "./telegram";
@@ -17,10 +17,13 @@ export function TelegramBridge() {
   const location = useLocation();
   const { theme, setTheme } = useTheme();
 
+  // Latest functions for Telegram's event handlers, without re-running the effects below.
   const setThemeRef = useRef(setTheme);
-  setThemeRef.current = setTheme;
   const navigateRef = useRef(navigate);
-  navigateRef.current = navigate;
+  useLayoutEffect(() => {
+    setThemeRef.current = setTheme;
+    navigateRef.current = navigate;
+  });
 
   // Start-up: tell Telegram we're ready, use the full height, follow Telegram's colour scheme.
   useEffect(() => {
