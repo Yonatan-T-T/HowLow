@@ -286,3 +286,19 @@ html:not(.dark) .hover\:bg-slate-800:hover {
 html:not(.dark) .hover\:text-white:hover {
   color: #0f172a;
 }
+
+/* Telegram Mini App (html.tg-app is set only inside Telegram). Telegram's script provides the
+   --tg-*-inset variables; outside fullscreen most of them are 0. */
+html.tg-app {
+  overscroll-behavior: none;
+}
+
+html.tg-app body {
+  padding-left: var(--tg-safe-area-inset-left, 0px);
+  padding-right: var(--tg-safe-area-inset-right, 0px);
+  padding-bottom: var(--tg-safe-area-inset-bottom, 0px);
+}
+
+html.tg-app header.sticky {
+  top: calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px));
+}

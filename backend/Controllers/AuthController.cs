@@ -9,10 +9,12 @@ namespace UniqueLow.Api.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
+    private readonly ITelegramAuthService _telegramAuthService;
 
-    public AuthController(IAuthService authService)
+    public AuthController(IAuthService authService, ITelegramAuthService telegramAuthService)
     {
         _authService = authService;
+        _telegramAuthService = telegramAuthService;
     }
 
     private int? GetCurrentUserId()
@@ -90,6 +92,39 @@ public class AuthController : ControllerBase
 
         return Ok(result);
     }
+
+    /// <summary>Telegram Mini App: signs in the account linked to the Telegram user in the signed launch data.</summary>
+    [HttpPost("telegram")]
+    public async Task<ActionResult<AuthResponseDto>> TelegramSignIn([FromBody] TelegramLoginRequestDto dto)
+    {
+        var result = await _telegramAuthService.SignInAsync(dto.InitData);
+        return ToActionResult(result);
+    }
+
+    /// <summary>Telegram Mini App: checks the password and links this account to the Telegram user.</summary>
+    [HttpPost("telegram/link")]
+    public async Task<ActionResult<AuthResponseDto>> TelegramLink([FromBody] TelegramLinkRequestDto dto)
+    {
+        if (!ModelState.IsValid)
+        {
+            return BadRequest(new AuthResponseDto
+            {
+                Success = false,
+                Message = string.Join("; ", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage))
+            });
+        }
+
+        var result = await _telegramAuthService.LinkAsync(dto);
+        return ToActionResult(result);
+    }
+
+    private ActionResult<AuthResponseDto> ToActionResult(TelegramAuthResult result) => result.Status switch
+    {
+        TelegramAuthStatus.Success => Ok(result.Response),
+        TelegramAuthStatus.NotLinked => NotFound(result.Response),
+        TelegramAuthStatus.NotConfigured => StatusCode(StatusCodes.Status503ServiceUnavailable, result.Response),
+        _ => Unauthorized(result.Response)
+    };
 
     [HttpGet("me")]
     public async Task<ActionResult<UserDto>> GetMe()

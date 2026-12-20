@@ -20,6 +20,11 @@ public class AppDbContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
 
+        // One site account per Telegram account (Mini App sign-in)
+        modelBuilder.Entity<User>()
+            .HasIndex(u => u.TelegramUserId)
+            .IsUnique();
+
         // Prevent duplicate registration by the same user on the same auction
         modelBuilder.Entity<PaymentTransaction>()
             .HasIndex(p => p.TxRef)

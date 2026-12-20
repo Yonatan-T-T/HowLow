@@ -7,6 +7,7 @@ import React, {
 } from "react";
 import type { User, TestProfile } from "../types/auction";
 import { api } from "../services/api";
+import { getTelegramInitData } from "../telegram/telegram";
 
 const PRESET_TEST_PROFILES: TestProfile[] = [
   {
@@ -100,6 +101,18 @@ interface UserContextType {
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
 
+/**
+ * Inside the Telegram Mini App, links the account the user just signed in to with their Telegram
+ * account, so the next launch signs them in automatically. Does nothing on the normal website.
+ */
+const linkTelegramAccount = (usernameOrEmail: string, password: string) => {
+  const initData = getTelegramInitData();
+  if (!initData) return;
+  api.linkTelegram(initData, usernameOrEmail, password).catch((err) => {
+    console.warn("Could not link Telegram account:", err);
+  });
+};
+
 export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
@@ -154,6 +167,26 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
         } catch {
           localStorage.removeItem("unique_low_user");
         }
+      } else {
+        // Telegram Mini App: sign in with the linked account, if there is one.
+        const initData = getTelegramInitData();
+        if (initData) {
+          try {
+            const response = await api.telegramSignIn(initData);
+            if (response.success && response.user) {
+              setCurrentUser(response.user);
+              localStorage.setItem(
+                "unique_low_user",
+                JSON.stringify(response.user),
+              );
+              if (response.token) {
+                localStorage.setItem("unique_low_token", response.token);
+              }
+            }
+          } catch {
+            // Not linked yet (or Telegram sign-in is off): the user signs in normally.
+          }
+        }
       }
     } finally {
       setIsLoading(false);
@@ -164,9 +197,10 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
     initAuth();
   }, [initAuth]);
 
-  const login = async (
+  const signIn = async (
     usernameOrEmail: string,
     password: string,
+    linkTelegram: boolean,
   ): Promise<{ success: boolean; message: string }> => {
     try {
       const response = await api.login(usernameOrEmail, password);
@@ -176,6 +210,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
         if (response.token) {
           localStorage.setItem("unique_low_token", response.token);
         }
+        if (linkTelegram) linkTelegramAccount(usernameOrEmail, password);
         return {
           success: true,
           message: response.message || "Logged in successfully!",
@@ -189,6 +224,9 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
       return { success: false, message: errorMsg };
     }
   };
+
+  const login = (usernameOrEmail: string, password: string) =>
+    signIn(usernameOrEmail, password, true);
 
   const signup = async (
     username: string,
@@ -211,6 +249,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
         if (response.token) {
           localStorage.setItem("unique_low_token", response.token);
         }
+        linkTelegramAccount(email, password);
         // Refresh users list so new user appears in system
         api
           .getUsers()
@@ -275,7 +314,8 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({
   const quickLoginAs = async (
     profile: TestProfile,
   ): Promise<{ success: boolean; message: string }> => {
-    return await login(profile.username, profile.password);
+    // Demo accounts are never linked to the visitor's Telegram account.
+    return await signIn(profile.username, profile.password, false);
   };
 
   const refreshUser = async () => {

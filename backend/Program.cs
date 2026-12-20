@@ -52,6 +52,12 @@ builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IChapaService, ChapaService>();
 
+// Telegram Mini App sign-in (off until Telegram__BotToken is set)
+builder.Services.AddSingleton(builder.Configuration.GetSection("Telegram").Get<TelegramSettings>() ?? new TelegramSettings());
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<TelegramInitDataValidator>();
+builder.Services.AddScoped<ITelegramAuthService, TelegramAuthService>();
+
 // 3. Controllers and JSON serialization
 builder.Services.AddControllers()
     .AddJsonOptions(options =>

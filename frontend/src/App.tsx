@@ -13,6 +13,7 @@ import { Login } from "./views/Login";
 import { SignUp } from "./views/SignUp";
 import { Profile } from "./views/Profile";
 import { PaymentCallback } from "./views/PaymentCallback";
+import { TelegramBridge } from "./telegram/TelegramBridge";
 import { ShieldCheck } from "lucide-react";
 
 function AppContent() {
@@ -22,6 +23,7 @@ function AppContent() {
 
   return (
     <BrowserRouter>
+      <TelegramBridge />
       <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 selection:bg-emerald-500 selection:text-white transition-colors duration-200 overflow-x-hidden">
         <Navbar />
 
